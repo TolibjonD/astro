@@ -1,0 +1,594 @@
+---
+// src/pages/index.astro
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🎭 Joke Generator - Astro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div class="container">
+      <div class="app-wrapper">
+        <!-- Header -->
+        <header class="header">
+          <div class="logo">
+            <span class="logo-icon">🎭</span>
+            <h1 class="logo-text">JokeGen</h1>
+          </div>
+          <p class="subtitle">Your daily dose of humor</p>
+        </header>
+
+        <!-- Joke Display Card -->
+        <div class="joke-card" id="jokeCard">
+          <div class="joke-content" id="jokeContent">
+            <div class="loading" id="loadingState">
+              <div class="spinner"></div>
+              <p>Loading a fresh joke...</p>
+            </div>
+            
+            <div class="joke-display" id="jokeDisplay" style="display: none;">
+              <div class="joke-setup">
+                <span class="joke-label">Setup</span>
+                <p id="jokeSetup"></p>
+              </div>
+              
+              <div class="divider"></div>
+              
+              <div class="joke-punchline">
+                <span class="joke-label">Punchline</span>
+                <p id="jokePunchline"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <button class="btn-primary" id="newJokeBtn">
+            <span class="btn-icon">🎲</span>
+            Get New Joke
+          </button>
+          
+          <button class="btn-secondary" id="shareBtn">
+            <span class="btn-icon">📤</span>
+            Share Joke
+          </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+          <div class="stat-item">
+            <span class="stat-number" id="jokeCount">0</span>
+            <span class="stat-label">Jokes Generated</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+      <span class="toast-icon">✅</span>
+      <span class="toast-message">Joke copied to clipboard!</span>
+    </div>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        color: #333;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 600px;
+      }
+
+      .app-wrapper {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1), 
+                    0 0 0 1px rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      /* Header */
+      .header {
+        text-align: center;
+        margin-bottom: 2rem;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .logo-icon {
+        font-size: 2.5rem;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+      }
+
+      .logo-text {
+        font-size: 2.25rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .subtitle {
+        color: #666;
+        font-size: 1.1rem;
+        font-weight: 400;
+      }
+
+      /* Joke Card */
+      .joke-card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+      }
+
+      .joke-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+      }
+
+      /* Loading State */
+      .loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        color: #666;
+      }
+
+      .spinner {
+        width: 32px;
+        height: 32px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      /* Joke Display */
+      .joke-display {
+        width: 100%;
+        animation: fadeIn 0.5s ease-in-out;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .joke-setup, .joke-punchline {
+        margin-bottom: 1.5rem;
+      }
+
+      .joke-punchline {
+        margin-bottom: 0;
+      }
+
+      .joke-label {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+      }
+
+      .joke-setup p, .joke-punchline p {
+        font-size: 1.125rem;
+        line-height: 1.6;
+        color: #333;
+        font-weight: 400;
+      }
+
+      .joke-punchline p {
+        font-weight: 500;
+        color: #444;
+      }
+
+      .divider {
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #ddd, transparent);
+        margin: 1.5rem 0;
+      }
+
+      /* Controls */
+      .controls {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .btn-primary, .btn-secondary {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.875rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-family: inherit;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn-secondary {
+        background: #f8f9fa;
+        color: #495057;
+        border: 2px solid #e9ecef;
+      }
+
+      .btn-secondary:hover {
+        background: #e9ecef;
+        border-color: #dee2e6;
+        transform: translateY(-1px);
+      }
+
+      .btn-icon {
+        font-size: 1.1rem;
+      }
+
+      /* Stats */
+      .stats {
+        text-align: center;
+        padding-top: 1.5rem;
+        border-top: 1px solid #eee;
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .stat-label {
+        font-size: 0.875rem;
+        color: #666;
+        font-weight: 500;
+      }
+
+      /* Toast Notification */
+      .toast {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: #28a745;
+        color: white;
+        padding: 0.875rem 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 500;
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 1000;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Responsive Design */
+      @media (max-width: 640px) {
+        .app-wrapper {
+          padding: 1.5rem;
+        }
+        
+        .controls {
+          flex-direction: column;
+        }
+        
+        .logo-text {
+          font-size: 1.875rem;
+        }
+        
+        .joke-setup p, .joke-punchline p {
+          font-size: 1rem;
+        }
+      }
+
+      /* Dark mode support */
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        
+        .app-wrapper {
+          background: rgba(30, 30, 30, 0.95);
+          color: #e0e0e0;
+        }
+        
+        .joke-card {
+          background: #2a2a2a;
+          border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .joke-setup p, .joke-punchline p {
+          color: #e0e0e0;
+        }
+        
+        .btn-secondary {
+          background: #3a3a3a;
+          color: #e0e0e0;
+          border-color: #4a4a4a;
+        }
+        
+        .btn-secondary:hover {
+          background: #4a4a4a;
+        }
+      }
+    </style>
+
+    <script>
+      class JokeGenerator {
+        constructor() {
+          this.jokeCount = 0;
+          this.currentJoke = null;
+          this.init();
+        }
+
+        init() {
+          this.bindEvents();
+          this.fetchJoke(); // Load initial joke
+        }
+
+        bindEvents() {
+          const newJokeBtn = document.getElementById('newJokeBtn');
+          const shareBtn = document.getElementById('shareBtn');
+
+          newJokeBtn.addEventListener('click', () => this.fetchJoke());
+          shareBtn.addEventListener('click', () => this.shareJoke());
+
+          // Keyboard shortcuts
+          document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.target.matches('button')) {
+              e.preventDefault();
+              this.fetchJoke();
+            }
+          });
+        }
+
+        async fetchJoke() {
+          const loadingState = document.getElementById('loadingState');
+          const jokeDisplay = document.getElementById('jokeDisplay');
+          const newJokeBtn = document.getElementById('newJokeBtn');
+
+          // Show loading state
+          loadingState.style.display = 'flex';
+          jokeDisplay.style.display = 'none';
+          newJokeBtn.disabled = true;
+          newJokeBtn.innerHTML = '<span class="btn-icon">⏳</span>Loading...';
+
+          try {
+            const response = await fetch('https://official-joke-api.appspot.com/random_joke');
+            
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const joke = await response.json();
+            
+            // Small delay for better UX
+            setTimeout(() => {
+              this.displayJoke(joke);
+              this.jokeCount++;
+              this.updateStats();
+            }, 500);
+
+          } catch (error) {
+            console.error('Failed to fetch joke:', error);
+            this.displayError();
+          }
+        }
+
+        displayJoke(joke) {
+          const loadingState = document.getElementById('loadingState');
+          const jokeDisplay = document.getElementById('jokeDisplay');
+          const jokeSetup = document.getElementById('jokeSetup');
+          const jokePunchline = document.getElementById('jokePunchline');
+          const newJokeBtn = document.getElementById('newJokeBtn');
+
+          this.currentJoke = joke;
+
+          // Update content
+          jokeSetup.textContent = joke.setup;
+          jokePunchline.textContent = joke.punchline;
+
+          // Show joke
+          loadingState.style.display = 'none';
+          jokeDisplay.style.display = 'block';
+
+          // Reset button
+          newJokeBtn.disabled = false;
+          newJokeBtn.innerHTML = '<span class="btn-icon">🎲</span>Get New Joke';
+
+          // Add animation class
+          jokeDisplay.style.animation = 'none';
+          jokeDisplay.offsetHeight; // Trigger reflow
+          jokeDisplay.style.animation = 'fadeIn 0.5s ease-in-out';
+        }
+
+        displayError() {
+          const loadingState = document.getElementById('loadingState');
+          const jokeDisplay = document.getElementById('jokeDisplay');
+          const jokeSetup = document.getElementById('jokeSetup');
+          const jokePunchline = document.getElementById('jokePunchline');
+          const newJokeBtn = document.getElementById('newJokeBtn');
+
+          // Show error message
+          jokeSetup.textContent = "Oops! Something went wrong.";
+          jokePunchline.textContent = "Please try again in a moment.";
+
+          loadingState.style.display = 'none';
+          jokeDisplay.style.display = 'block';
+
+          // Reset button
+          newJokeBtn.disabled = false;
+          newJokeBtn.innerHTML = '<span class="btn-icon">🎲</span>Try Again';
+        }
+
+        async shareJoke() {
+          if (!this.currentJoke) return;
+
+          const jokeText = `${this.currentJoke.setup}\n\n${this.currentJoke.punchline}`;
+
+          try {
+            if (navigator.share) {
+              // Use native sharing if available
+              await navigator.share({
+                title: 'Check out this joke!',
+                text: jokeText,
+              });
+            } else {
+              // Fallback to clipboard
+              await navigator.clipboard.writeText(jokeText);
+              this.showToast();
+            }
+          } catch (error) {
+            // Fallback for older browsers
+            this.fallbackCopyToClipboard(jokeText);
+            this.showToast();
+          }
+        }
+
+        fallbackCopyToClipboard(text) {
+          const textArea = document.createElement('textarea');
+          textArea.value = text;
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textArea);
+        }
+
+        showToast() {
+          const toast = document.getElementById('toast');
+          toast.classList.add('show');
+          
+          setTimeout(() => {
+            toast.classList.remove('show');
+          }, 3000);
+        }
+
+        updateStats() {
+          const jokeCountEl = document.getElementById('jokeCount');
+          jokeCountEl.textContent = this.jokeCount;
+          
+          // Add bounce animation
+          jokeCountEl.style.transform = 'scale(1.2)';
+          setTimeout(() => {
+            jokeCountEl.style.transform = 'scale(1)';
+          }, 200);
+        }
+      }
+
+      // Initialize the app when DOM is loaded
+      document.addEventListener('DOMContentLoaded', () => {
+        new JokeGenerator();
+      });
+
+      // Add some easter eggs
+      let konami = [];
+      const konamiCode = [38, 38, 40, 40, 37, 39, 37, 39, 66, 65];
+      
+      document.addEventListener('keydown', (e) => {
+        konami.push(e.keyCode);
+        if (konami.length > konamiCode.length) {
+          konami.shift();
+        }
+        
+        if (konami.toString() === konamiCode.toString()) {
+          document.body.style.transform = 'rotate(1turn)';
+          document.body.style.transition = 'transform 2s ease-in-out';
+          
+          setTimeout(() => {
+            document.body.style.transform = '';
+          }, 2000);
+          
+          konami = [];
+        }
+      });
+    </script>
+  </body>
+</html>
